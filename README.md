@@ -1,90 +1,93 @@
 # Morfeu
 
-Projeto criado a partir do template **[Tllm](https://github.com/mclovin137/Tllm)** de governança multiagente (commit `2a86322`, 2026-07-04). O escopo, a stack e o roadmap do Morfeu nascem da **descoberta**: rode `/iniciar-projeto` na primeira sessão — até lá, este repositório carrega apenas a governança (agentes, skills, gates de qualidade e rastreabilidade do ciclo de desenvolvimento).
+[![CI](https://github.com/Cris042/Morfeu/actions/workflows/ci.yml/badge.svg)](https://github.com/Cris042/Morfeu/actions/workflows/ci.yml)
+[![E2E](https://github.com/Cris042/Morfeu/actions/workflows/e2e.yml/badge.svg)](https://github.com/Cris042/Morfeu/actions/workflows/e2e.yml)
 
-> **Fonte da verdade:** todas as regras vivem em [`roles.md`](roles.md). Este README é um mapa de entrada — na dúvida, o `roles.md` decide.
+Venda de ingressos de cinema: o cliente escolhe o filme, a sessão e o assento, paga e recebe o ingresso com QR code. O operador cadastra filmes, salas e sessões e pode cancelar pedidos.
 
-## Fluxo padrão
+É um projeto de estudo. O foco é o que torna esse domínio difícil: **duas pessoas nunca podem comprar o mesmo assento**, e um pagamento nunca pode ficar sem ingresso ou sem estorno.
 
-```
-descoberta → roadmap → task → refinamento → PRD → implementação → auditoria → push → PR → CI/CD
-```
-
-## Como iniciar um projeto (passo a passo)
-
-1. **Use este template** como base do repositório novo e abra o Claude Code na raiz.
-2. **Rode a descoberta** — `/iniciar-projeto` (roles.md §6.15). É uma entrevista profunda em 9 blocos (identidade, escopo, requisitos não funcionais, volumetria, orçamento, stack, arquitetura/infra, integrações, observabilidade/resiliência), seguida de análise dos 5 agentes e de uma rodada de **confronto de trade-offs**. Gera:
-   - `doc.md` — mini-UML da aplicação (atores, contexto, componentes, domínio, fluxos críticos, RNFs, observabilidade);
-   - `lib.md` — stack e dependências planejadas (validadas no Context7);
-   - `docs/roadmap.md` — entregas priorizadas, marcos e metodologia.
-3. **Revise e aprove** os três artefatos — decisões arquiteturais relevantes viram candidatas a ADR (criadas só com sua autorização, `/criar-adr`).
-4. **Quebre em task** — `/criar-task` sobre o item de maior prioridade do roadmap (branch própria, escopo ≤ 30 arquivos — §6.3).
-5. **Refine a task** — `/refinar-task` (§6.14): os 5 agentes emitem parecer, debatem e convergem; a conclusão alimenta o PRD.
-6. **Crie o PRD** — `/criar-prd` (§6.2): nenhuma implementação começa sem ele.
-7. **Implemente** seguindo o PRD e os ADRs, mantendo `plan.md` atualizado. Mudança de schema? Só via `/criar-migration` (§6.10 — índices e anti-full-scan são critério de aprovação). Dependência nova? Registre no `lib.md` **antes** (§6.9).
-8. **Audite** — `/auditoria` (§6.4): gate obrigatório de 13 itens. **Nenhum push sem veredito APROVADO.**
-9. **Push e PR** — `/fluxo-git` (§6.5): branch `feature/NNNN-nome`, PR rastreável até task e PRD.
-10. **Feche o ciclo** — CI verde, `state.md` atualizado e sessão registrada no vault Obsidian (`/obsidian-log` + `/obsidian-decide`, §6.13).
-
-## Agentes (`.claude/agents/`)
-
-Consultivos — analisam e recomendam; quem executa é a sessão principal (exceto o backend-dev, único executor).
-
-| Agente | Para que serve |
+| Cartaz | Escolha de assentos |
 |---|---|
-| `arquiteto` | decisões estruturais, trade-offs, padrões, volumetria, escolha de tecnologia, anti-overengineering; consultado antes de qualquer ADR |
-| `sre-devops` | infra local (docker-compose), observabilidade (métricas, logs, traces), gargalos, performance, resiliência, CI |
-| `security` | riscos de segurança, authn/authz, secrets, CVEs de dependências; obrigatório na auditoria |
-| `qa` | estratégia e cobertura de testes, idempotência da suíte, critérios de aceite; obrigatório na auditoria |
-| `backend-dev` | implementação das tasks seguindo ADRs, PRD e diretrizes dos demais |
+| ![Cartaz com os filmes disponíveis](docs/imagens/cartaz.png) | ![Mapa da sala com dois assentos selecionados](docs/imagens/assentos.png) |
 
-Todos os 5 participam da **descoberta** (§6.15) e do **refinamento de toda task** (§6.14).
+## Como funciona
 
-## Skills do fluxo (`.claude/skills/`)
+1. **Reserva:** o assento fica travado por 10 minutos. A garantia é um índice único parcial no PostgreSQL, não um lock em memória ([ADR 0008](docs/adr/0008-trava-de-assento.md)).
+2. **Pagamento:** a confirmação chega por webhook assinado. A partir dela a compra só avança; se algo impedir a emissão, a compensação é o estorno ([ADR 0010](docs/adr/0010-saga-do-checkout.md)).
+3. **Ingresso:** o evento sai pela outbox, passa pelo RabbitMQ e vira e-mail com QR. O consumidor é idempotente e tem DLQ.
+4. **Cancelamento:** o cliente cancela até 2 horas antes da sessão, e o assento volta à venda depois do estorno ([ADR 0011](docs/adr/0011-cancelamento-na-saga.md)).
 
-| Skill | Para que serve | Obrigatória quando |
-|---|---|---|
-| `iniciar-projeto` | descoberta/kickoff: entrevista + confronto multiagente → `doc.md`, `lib.md`, `roadmap.md` | todo início de projeto |
-| `criar-task` | quebrar o roadmap em tasks pequenas e rastreáveis | todo trabalho novo |
-| `refinar-task` | cerimônia de refinamento com os 5 agentes | entre a task e o PRD |
-| `criar-prd` | detalhar a task antes de implementar | antes de toda implementação |
-| `criar-adr` | registrar decisão arquitetural | só com autorização explícita do usuário |
-| `criar-migration` | migration versionada com boas práticas de SQL (índices, anti-full-scan, zero-downtime) | toda alteração de schema |
-| `auditoria` | gate de qualidade pré-push (13 itens) | antes de todo push |
-| `fluxo-git` | branches, commits e PRs padronizados | todo trabalho com git |
+## Stack
 
-## Skills de apoio
-
-**Todas vendorizadas no repositório** (`.claude/skills/`) — clonou, tem tudo, incluindo 9 skills de Go adicionadas após a definição da stack (2026-07-07). A lista canônica com o mapa skill×agente vive em **`roles.md` §4.2** (fonte única — este README não a duplica); origem e créditos de cada vendorização em `lib.md`. Única exceção: `ui-ux-pro-max` (UI/UX) é plugin, já declarado em `.claude/settings.json` — instala ao confiar no projeto.
-
-## Hooks de sessão (Obsidian)
-
-O repositório registra dois hooks (`.claude/settings.json` → `.claude/hooks/`):
-
-- **SessionEnd** — ao fechar o chat, um agente em background salva o resumo da sessão no vault Obsidian (nota em `Dev Logs/` + propagação para nota do projeto, daily note e log de operações). Sessões triviais (< 2 prompts) não geram nota.
-- **SessionStart** — ao abrir o chat, injeta no contexto a nota do projeto vinda do vault (resumo, atividade recente, decisões).
-
-**Em outra máquina**: após clonar, defina `OBSIDIAN_VAULT_PATH` no `env` do seu `~/.claude/settings.json` apontando para o vault. Sem essa variável os hooks ficam **inertes** (sem erro). Para desligar o resumo automático: `OBSIDIAN_SESSION_SUMMARY_ENABLED=0`.
-
-## Dependências
-
-Registro obrigatório em [`lib.md`](lib.md) **antes** de qualquer dependência entrar (§6.9) — com justificativa, alternativas e CVEs. Hoje o projeto não tem dependências de runtime; a única ferramenta é o MCP **Context7** (`.mcp.json`), consultado sempre que houver dúvida de lib/framework/versão (§6.12) — nunca presumir.
-
-## Arquivos de controle
-
-| Arquivo | Conteúdo |
+| Camada | Tecnologias |
 |---|---|
-| `roles.md` | todas as regras — fonte da verdade |
-| `doc.md` | mini-UML da aplicação (nasce na descoberta) |
-| `lib.md` | registro de dependências e versões |
-| `state.md` | estado atual + histórico do projeto |
-| `plan.md` | plano vivo da task em andamento |
-| `docs/` | `roadmap.md`, `adr/`, `prd/`, `tasks/` (numeração `NNNN`, índice em cada pasta) |
+| API e worker | Go, Echo, sqlc + pgx |
+| Dados | PostgreSQL (fonte da verdade), Redis (cache e limites de requisição) |
+| Mensageria | RabbitMQ com outbox transacional |
+| Web | React, TypeScript, Vite |
+| Integrações | Stripe em modo teste, Resend, TMDB (todas opcionais em desenvolvimento) |
+| Observabilidade | OpenTelemetry, Prometheus, Grafana, Loki, Tempo |
+| Testes | testcontainers, Playwright + axe, k6 |
 
-## Invariantes (nunca violar)
+A API é um monólito modular: um binário, com o modo `api`, `worker` ou `all`. Os diagramas estão em [`doc.md`](doc.md).
 
-1. Nenhum projeto sem **descoberta**; nenhuma implementação sem **PRD**; nenhum PRD sem **refinamento**; nenhuma task sem **branch própria**.
-2. Nenhum push sem **auditoria APROVADA**.
-3. **ADR** só com autorização explícita do usuário.
-4. Toda dependência registrada em **`lib.md`** antes de usar.
-5. `plan.md`/`state.md` atualizados; fim de task registrado no **vault Obsidian** (§6.13).
+## Resultados do teste de carga
+
+Medidos em uma única máquina, com gerador e aplicação juntos. São indicativos e não valem como capacidade de produção.
+
+| Cenário | Resultado |
+|---|---|
+| Leitura a 300 req/s, 3 execuções de 10 min | p95 abaixo de 5 ms, 0% de erro |
+| 20 pessoas disputando o mesmo assento | 601 assentos disputados, exatamente 1 vencedor em cada |
+| Compra completa (com pagamento simulado) | 901 de 901 fluxos concluídos, p95 de 37 ms |
+
+Método, ambiente e limites: [relatório de carga](docs/carga/2026-10-01-local.md).
+
+## Rodar localmente
+
+Pré-requisitos: Docker com Compose v2 e Node 24.
+
+```bash
+cp .env.docker-compose.example .env.docker-compose
+# Troque JWT_SEGREDO pelo resultado de: openssl rand -hex 32
+# Para pagar com o botão de teste, acrescente ao arquivo:
+#   STRIPE_WEBHOOK_SECRET=<qualquer valor aleatório>
+
+docker compose --profile app up --build -d
+
+cd web
+npm ci
+VITE_PAGAMENTO_MODO=fake npm run dev
+```
+
+A interface abre em <http://localhost:5173> e a API em <http://localhost:8080>. Para ter sessões no cartaz e um operador:
+
+```bash
+docker compose exec -T postgres psql -U postgres -d morfeu < deploy/render/seed-demo.sql
+docker compose --profile app exec app /app seed-operador -nome "Operador" -email operador@exemplo.com
+```
+
+A senha do operador aparece uma única vez, na saída do comando.
+
+## Testes
+
+```bash
+go test -race ./...                      # unitários
+go test -race -tags=integration ./...    # integração, com containers reais
+npm --prefix web test                    # interface
+```
+
+Os E2E cobrem a disputa pelo mesmo assento, a compra como convidado e com conta, o cancelamento e o backoffice.
+
+## Publicação
+
+O [`render.yaml`](render.yaml) publica uma demonstração no plano gratuito do Render, com pagamento e e-mail simulados. O passo a passo está em [`docs/deploy-render.md`](docs/deploy-render.md). O deploy de produção planejado, em VM própria, segue o [checklist](docs/deploy-checklist.md) e ainda não foi feito.
+
+## Documentação
+
+- [`doc.md`](doc.md): visão, diagramas, domínio e fluxos críticos
+- [`docs/adr/`](docs/adr/README.md): decisões de arquitetura
+- [`docs/roadmap.md`](docs/roadmap.md): entregas e marcos
+- [`docs/observabilidade.md`](docs/observabilidade.md): métricas, logs, traces e alertas
+- [`docs/governanca.md`](docs/governanca.md): como o projeto é desenvolvido com agentes de IA

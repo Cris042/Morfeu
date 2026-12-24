@@ -1,0 +1,44 @@
+# Blueprint do Render: demonstração pública do Morfeu no plano gratuito.
+# Passo a passo e limites: docs/deploy-render.md
+services:
+  - type: web
+    name: morfeu
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      # Pedidos no painel ao criar o serviço; nunca versionar.
+      - key: DATABASE_URL
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      # Gerados pelo Render (256 bits).
+      - key: JWT_SEGREDO
+        generateValue: true
+      - key: INGRESSO_TOKEN_SEGREDO_V1
+        generateValue: true
+      - key: STRIPE_WEBHOOK_SECRET
+        generateValue: true
+      # Demonstração: pagamento e e-mail simulados. AMBIENTE=producao recusa os
+      # dois de propósito (ADR 0010).
+      - key: AMBIENTE
+        value: dev
+      - key: MORFEU_GATEWAY
+        value: fake
+      - key: EMAIL_PROVEDOR
+        value: fake
+      - key: DEMO_SEED
+        value: "1"
+      # 512 MB e 0,1 CPU: poucas conexões e um hash de senha por vez.
+      - key: POOL_MIN_SIZE
+        value: "1"
+      - key: POOL_MAX_SIZE
+        value: "8"
+      - key: HASH_CONCORRENCIA
+        value: "1"
+      - key: GOMEMLIMIT
+        value: 200MiB

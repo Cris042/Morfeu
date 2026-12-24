@@ -69,6 +69,10 @@ type Config struct {
 	// por IP ×1000 para o teste de carga. Só com fakes, fora de produção e
 	// com banco *_carga (ver validarLoadTest).
 	LoadTest bool
+
+	// ProxyConfiavel: PROXY_CONFIAVEL=1 aceita o X-Real-IP do Caddy local
+	// (deploy/render). Sem ele, o IP do cliente é o da conexão.
+	ProxyConfiavel bool
 }
 
 // sufixoBancoCarga: o modo de carga só roda contra bancos descartáveis.
@@ -108,6 +112,7 @@ func LoadConfig() (*Config, error) {
 		ResendChave:          getEnv("RESEND_API_KEY", ""),
 		EmailRemetente:       getEnv("EMAIL_REMETENTE", "Morfeu <onboarding@resend.dev>"),
 		LoadTest:             getEnv("MORFEU_LOADTEST", "") == "1",
+		ProxyConfiavel:       getEnv("PROXY_CONFIAVEL", "") == "1",
 	}
 
 	// URLs dos roles de menor privilégio: sem elas, tudo no usuário único (dev/CI).

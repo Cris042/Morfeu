@@ -14,6 +14,8 @@ Atualizado ao final de cada task e antes de cada PR (regras em `roles.md` §6.11
 
 ## Últimas decisões relevantes
 
+- 2026-12-24 — **Demonstração pública no Render** (pedido do usuário; mudança fora do roadmap, sem PRD): imagem única em `deploy/render/`, `render.yaml`, `PROXY_CONFIAVEL` para o IP real atrás do Caddy local e bloqueio de `/api/metrics` e `/api/__teste/emails`. Pagamento e e-mail simulados. A imagem do CI passou para `ghcr.io/cris042/morfeu` (o push em `mclovin137` falhava depois da transferência do repositório). README reescrito; a governança foi para `docs/governanca.md`. A E0c-CD (VM) segue pendente.
+
 - 2026-10-02 — **Task 0046 (M5 indicativo)**: SLO local aprovado com folga (joelho de leitura > 3200 req/s); **sem single-flight** (cache frio sem stampede); ajustes: e-mail fake com histórico limitado (RSS crescia ~7 KB/checkout — contaminaria o soak longo da VM), `SESSOES_PULAR` + disputa sem vencedor reprovada no k6, scripts de carga executáveis, queries de CPU do gerador/alertas corrigidas. Pendências para a VM: goroutines/pool do pgx sem métrica (avaliar task), cauda de 7/70 mil > 300 ms no soak a observar.
 
 - 2026-10-01 — **Refinamento E12** (decisões do usuário): **M5 indicativo (local) fecha o E12**; o M5 oficial (gerador fora da VM) vira aceite da E0c-CD; **gerador só neste notebook** (k6 com CPU limitada; run inválido acima de ~70% de CPU do gerador ou com iterações descartadas). Consensos: flag `MORFEU_LOADTEST` (só com fakes, fora de produção, banco `*_carga`); limites por IP ×1000 (por dono/login/webhook reais); gauge + alerta do modo de carga; buckets com 0,3 s; invariante SQL como fonte única; open model; SLO 3× com mediana; sem ADR.

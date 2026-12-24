@@ -23,7 +23,7 @@ env:
   GOVULNCHECK_VERSION: "v1.6.0"
   SQLC_VERSION: "v1.31.1"
   MIGRATE_VERSION: "v4.19.1"
-  IMAGE: ghcr.io/mclovin137/morfeu
+  IMAGE: ghcr.io/cris042/morfeu
 
 jobs:
   # Gates estáticos, na ordem de custo do PRD: lint → vet → gitleaks → govulncheck → sqlc
