@@ -6,8 +6,8 @@
 
 | Ferramenta | Onde vive | Pegadinha |
 |---|---|---|
-| Go 1.25.0 | `~/.local/go/bin` (user-level) | **Fora do PATH de shells não-interativos** — exportar antes de usar |
-| gcc | **não existe no WSL** | `-race` exige cgo → rodar via container `golang:1.25` |
+| Go 1.26 | `~/.local/go/bin` (user-level) | **Fora do PATH de shells não-interativos** — exportar antes de usar |
+| gcc | **não existe no WSL** | `-race` exige cgo → rodar via container `golang:1.26` |
 | golangci-lint | **sem binário local** | rodar via imagem `golangci/golangci-lint` (config do repo é **v2** — exige golangci-lint 2.x; auditado com v2.12.2) |
 | sqlc | via `go install` | sqlc 1.31.x exige Go ≥ 1.26 p/ compilar → **`GOTOOLCHAIN=auto`** (CI pina `v1.31.1`) |
 | compose | `docker compose` (v2) | `docker-compose` hifenizado **não existe mais** (o Makefile ainda o referencia) |
@@ -26,7 +26,7 @@ docker run --rm -v "$PWD":/src -w /src \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v morfeu-gomodcache:/go/pkg/mod \
   -e TESTCONTAINERS_RYUK_DISABLED=true \
-  golang:1.25 go test -race -tags=integration ./...
+  golang:1.26 go test -race -tags=integration ./...
 
 # Lint (imagem 2.x — a config v2 do repo NÃO roda em golangci-lint 1.x):
 docker run --rm -v "$PWD":/src -w /src \
