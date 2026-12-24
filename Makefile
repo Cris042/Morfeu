@@ -36,7 +36,7 @@ preflight:
 backup-teste:
 	docker run --rm -v "$(CURDIR)":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock \
 	  -v morfeu-gomodcache:/go/pkg/mod -e TESTCONTAINERS_RYUK_DISABLED=true -e BACKUP_TESTE_S3 \
-	  golang:1.25 go test -race -tags=integration -run TestBackup -v ./test/infra/
+	  golang:1.26 go test -race -tags=integration -run TestBackup -v ./test/infra/
 
 gen:
 	sqlc generate

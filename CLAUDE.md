@@ -20,4 +20,4 @@ Fluxo padrão: `descoberta → roadmap → refinamento do épico → task → PR
 
 ## Stack e ambiente
 
-Stack Go 1.25 + Echo + sqlc/pgx + Redis (definida na descoberta; ADRs 0001–0007). **Antes de rodar build/test/lint, leia `docs/ambiente-dev.md`** — comandos canônicos do WSL2 (Go fora do PATH, `-race` e lint só via container, `GOTOOLCHAIN=auto` p/ sqlc). Não redescobrir o ambiente por tentativa e erro.
+Stack Go 1.26 + Echo + sqlc/pgx + Redis (definida na descoberta; ADRs 0001–0007). **Antes de rodar build/test/lint, leia `docs/ambiente-dev.md`** — comandos canônicos do WSL2 (Go fora do PATH, `-race` e lint só via container, `GOTOOLCHAIN=auto` p/ sqlc). Não redescobrir o ambiente por tentativa e erro.
