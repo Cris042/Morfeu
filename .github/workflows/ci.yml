@@ -23,7 +23,7 @@ env:
   GOVULNCHECK_VERSION: "v1.6.0"
   SQLC_VERSION: "v1.31.1"
   MIGRATE_VERSION: "v4.19.1"
-  IMAGE: ghcr.io/mclovin137/morfeu
+  IMAGE: ghcr.io/cris042/morfeu
 
 jobs:
   # Gates estáticos, na ordem de custo do PRD: lint → vet → gitleaks → govulncheck → sqlc
@@ -39,9 +39,9 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
-          # Último patch da 1.25 (não o 1.25.0 exato do go.mod): os patches de
+          # Último patch da 1.26 (não o 1.26.0 exato do go.mod): os patches de
           # segurança da stdlib contam para o gate do govulncheck.
-          go-version: "1.25.x"
+          go-version: "1.26.x"
           check-latest: true
 
       - name: golangci-lint
@@ -69,7 +69,7 @@ jobs:
       - name: sqlc vet + código gerado sem diff
         run: |
           # sqlc 1.31.x exige Go >= 1.26 p/ compilar; GOTOOLCHAIN=auto baixa o
-          # toolchain só para a ferramenta (o projeto continua no 1.25.x).
+          # toolchain só para a ferramenta (o projeto continua no 1.26.x).
           GOTOOLCHAIN=auto go install "github.com/sqlc-dev/sqlc/cmd/sqlc@${SQLC_VERSION}"
           sqlc vet
           sqlc diff
@@ -85,9 +85,9 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
-          # Último patch da 1.25 (não o 1.25.0 exato do go.mod): os patches de
+          # Último patch da 1.26 (não o 1.26.0 exato do go.mod): os patches de
           # segurança da stdlib contam para o gate do govulncheck.
-          go-version: "1.25.x"
+          go-version: "1.26.x"
           check-latest: true
 
       - name: go test -race (suíte completa)
@@ -138,9 +138,9 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
-          # Último patch da 1.25 (não o 1.25.0 exato do go.mod): os patches de
+          # Último patch da 1.26 (não o 1.26.0 exato do go.mod): os patches de
           # segurança da stdlib contam para o gate do govulncheck.
-          go-version: "1.25.x"
+          go-version: "1.26.x"
           check-latest: true
 
       - name: migrate up → down → up

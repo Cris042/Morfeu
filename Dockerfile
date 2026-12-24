@@ -1,6 +1,6 @@
 # Builder stage
-# Digest do index multi-arch de golang:1.25-alpine (supply chain — PRD 0004 RNF01)
-FROM golang:1.25-alpine@sha256:56961d79ea8129efddcc0b8643fd8a5416b4e6228cfd477e3fd61deb2672c587 AS builder
+# Digest do index multi-arch de golang:1.26-alpine (supply chain — PRD 0004 RNF01)
+FROM golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS builder
 
 WORKDIR /app
 

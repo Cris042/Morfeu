@@ -1,0 +1,44 @@
+# TLS termina no Render; aqui só HTTP. Mesmas fronteiras do ADR 0009: a SPA e a
+# API na mesma origem, com /api removido antes de chegar ao Echo.
+{
+	admin off
+	auto_https off
+	servers {
+		# O cliente é o IP mais à direita que não seja de rede privada; valores
+		# que o próprio cliente ponha no X-Forwarded-For são ignorados.
+		trusted_proxies static private_ranges
+		trusted_proxies_strict
+	}
+}
+
+import seguranca.caddy
+
+:{$PORT:10000} {
+	import seguranca
+	import ingresso
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	encode gzip
+
+	# Fora do alcance público: métricas (task 0007) e a caixa de e-mails do
+	# provedor fake, que exibiria o link do ingresso (credencial) de terceiros.
+	# Precisa ser um handle: respond solto perde para o handle_path abaixo.
+	@interno path /api/metrics* /api/__teste/emails*
+	handle @interno {
+		respond 404
+	}
+
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up X-Real-IP {client_ip}
+			header_down Set-Cookie "Path=/auth/refresh" "Path=/api/auth/refresh"
+		}
+	}
+
+	handle {
+		root * /srv/morfeu/web
+		@estaticos path /assets/*
+		header @estaticos Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}

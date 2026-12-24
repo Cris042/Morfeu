@@ -29,7 +29,7 @@ RUN apk add --no-cache \
       bash \
       curl \
       age=1.2.1-r10 \
-      postgresql16-client=16.15-r0 \
+      postgresql16-client=16.16-r0 \
     && addgroup -g 10001 -S backup \
     && adduser -u 10001 -S -G backup -h /home/backup backup
 

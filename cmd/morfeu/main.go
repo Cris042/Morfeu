@@ -215,7 +215,7 @@ func runServer(mode string) {
 	registrarMetricasMensageria(tel, dbPool, brokerClient, log)
 	registrarModoLoadTest(tel.Meter("morfeu/loadtest"), cfg, log)
 
-	e := setupRouter(log, tel, healthHandler)
+	e := setupRouter(log, tel, healthHandler, cfg.ProxyConfiavel)
 	pedidoServico, sessaoServico := registrarRotasDeDominio(e, mode, cfg, dbPool, redisClient, cacheLayer, catalogoServico, catalogoHandler, log)
 	iniciarRotinasDaSaga(relayCtx, e, mode, cfg, brokerClient, dbPool, fonteDoEmail{pedidoServico, sessaoServico, catalogoServico}, &relayWG, log)
 
@@ -1116,12 +1116,22 @@ func startLimpezaRefresh(ctx context.Context, dbPool *pgxpool.Pool, wg *sync.Wai
 	}()
 }
 
+// extratorDeIP define o IP do cliente usado pelo limitador (PRD 0009 RF09). O
+// padrão é o endereço da conexão, porque cabeçalho de cliente é forjável. Com
+// PROXY_CONFIAVEL=1 vale o X-Real-IP, e só quando a conexão vem do loopback: é
+// o Caddy do mesmo container (deploy/render), que sempre sobrescreve o valor.
+func extratorDeIP(proxyConfiavel bool) echo.IPExtractor {
+	if !proxyConfiavel {
+		return echo.ExtractIPDirect()
+	}
+	return echo.ExtractIPFromRealIPHeader(
+		echo.TrustLoopback(true), echo.TrustLinkLocal(false), echo.TrustPrivateNet(false))
+}
+
 // setupRouter creates the Echo instance, wiring middleware and routes.
-func setupRouter(log *logger.Logger, tel *telemetria.Telemetria, healthHandler *health.HealthHandler) *echo.Echo {
+func setupRouter(log *logger.Logger, tel *telemetria.Telemetria, healthHandler *health.HealthHandler, proxyConfiavel bool) *echo.Echo {
 	e := echo.New()
-	// IP do cliente = endereço da conexão (limitador por IP, PRD 0009 RF09):
-	// sem proxy confiável até a E0c-CD, X-Forwarded-For seria forjável.
-	e.IPExtractor = echo.ExtractIPDirect()
+	e.IPExtractor = extratorDeIP(proxyConfiavel)
 
 	// Primeiro middleware: o span/métrica cobre recover e logger (RF03, PRD 0006).
 	e.Use(tel.MiddlewareHTTP("morfeu"))
